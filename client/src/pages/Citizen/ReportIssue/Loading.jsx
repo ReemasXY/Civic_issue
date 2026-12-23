@@ -1,5 +1,5 @@
 import React from "react";
-import { FiImage, FiLoader } from "react-icons/fi";
+import { FiFileText, FiLoader } from "react-icons/fi";
 
 export default function Loading({ category }) {
   return (
@@ -91,7 +91,7 @@ export default function Loading({ category }) {
                 justify-center
               "
             >
-              <FiImage
+              <FiFileText
                 size={19}
                 className="text-teal-600"
               />
@@ -112,7 +112,7 @@ export default function Loading({ category }) {
               text-slate-800
             "
           >
-            Verifying Your Image
+            Verifying Your Complaint
           </h2>
 
           {/* =========================
@@ -130,9 +130,9 @@ export default function Loading({ category }) {
               mx-auto
             "
           >
-            Our system is analyzing the uploaded image
-            to check whether it matches the selected
-            issue category.
+            Our system is checking each part of your
+            complaint against the selected issue
+            category.
           </p>
 
           {/* =========================
@@ -142,15 +142,19 @@ export default function Loading({ category }) {
           <div className="mt-6 space-y-2">
 
             <ProcessingStep
-              text="Uploading image"
+              text="Verifying title"
             />
 
             <ProcessingStep
-              text="Analyzing image"
+              text="Verifying description"
             />
 
             <ProcessingStep
-              text={`Checking against "${category}"`}
+              text="Verifying image"
+            />
+
+            <ProcessingStep
+              text={`Matching with "${category}"`}
             />
 
           </div>

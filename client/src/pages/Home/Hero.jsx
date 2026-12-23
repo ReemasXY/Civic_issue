@@ -92,7 +92,7 @@ export default function Hero() {
               leading-[1.15]
               tracking-[-1.5px]
               text-slate-900
-              sm:text-[48px]
+              sm:text-[46px]
             "
           >
             <BlurText

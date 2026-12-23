@@ -213,14 +213,17 @@ export default function ReportIssue({
         "image",
         imageFile
       );
-
+  // Text is verified together with the image
+      formData.append("title", title);
+      formData.append("description", description);
+      
       // ========================================
       // SEND TO BACKEND
       // ========================================
 
       const response =
         await axios.post(
-          "/api/reports/verify-image",
+          "/api/reports/verify-complaint",
           formData
         );
 
@@ -1113,9 +1116,8 @@ export default function ReportIssue({
                     : "text-slate-400 bg-slate-200 cursor-not-allowed"
                 }`}
               >
-
                 {isVerifying
-                  ? "Verifying Image..."
+                  ? "Verifying Complaint..."
                   : isFormValid
                   ? "Submit Issue Report"
                   : "Complete All Fields"}

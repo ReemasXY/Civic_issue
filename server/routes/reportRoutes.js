@@ -2,9 +2,7 @@ import express from "express";
 
 import upload from "../middleware/upload.js";
 
-import {
-    verifyImage,
-} from "../utils/verifyImage.js";
+import { verifyComplaint } from "../utils/verifyComplaint.js";
 
 import {
     createReport,
@@ -167,14 +165,15 @@ router.get(
 
 /*
  * ============================================================
- * ROUTE: VERIFY IMAGE
+ * ROUTE: VERIFY COMPLAINT
  * ============================================================
- * POST /api/reports/verify-image
- * Verifies if an uploaded image is a valid civic issue
+ * POST /api/reports/verify-complaint
+ * Body (multipart): category, title, description, image
+ * Text check and image check run at the same time.
  */
 
 router.post(
-    "/verify-image",
+    "/verify-complaint",
 
     upload.single("image"),
 
@@ -182,127 +181,53 @@ router.post(
 
         try {
 
-            console.log(
-                "========================================"
-            );
-
-            console.log(
-                "IMAGE VERIFICATION REQUEST"
-            );
-
-            console.log(
-                "========================================"
-            );
-
-
-            console.log(
-                "Request body:",
-                req.body
-            );
-
-
-            console.log(
-                "Uploaded file:",
-                req.file?.originalname
-            );
-
-
-            /*
-             * Check image
-             */
+            console.log("========================================");
+            console.log("COMPLAINT VERIFICATION REQUEST");
+            console.log("========================================");
+            console.log("Uploaded file:", req.file?.originalname);
 
             if (!req.file) {
-
                 return res.status(400).json({
                     success: false,
-
-                    message:
-                        "Please upload an image.",
+                    message: "Please upload an image.",
                 });
             }
 
+            const category = req.body.category;
 
-            /*
-             * Get selected category
-             */
-
-            const category =
-                req.body.category;
-
-
-            console.log(
-                "Category received:",
-                category
-            );
-
-
-            /*
-             * Check category
-             */
-
-            if (
-                !category ||
-                category.trim() === ""
-            ) {
-
+            if (!category || category.trim() === "") {
                 return res.status(400).json({
-
                     success: false,
-
-                    message:
-                        "Please select an issue category.",
+                    message: "Please select an issue category.",
                 });
             }
 
-
             /*
-             * Send image to AI
+             * Run text check + image check at the same time
              */
+            const verification = await verifyComplaint({
+                title: req.body.title || "",
+                description: req.body.description || "",
+                category: category.trim(),
+                imageBuffer: req.file.buffer,
+                mimeType: req.file.mimetype,
+            });
 
-            const verification =
-                await verifyImage(
-
-                    req.file.buffer,
-
-                    req.file.mimetype,
-
-                    category
-                );
-
-
-            console.log(
-                "Sending verification result to frontend..."
-            );
-
-
-            /*
-             * Return result
-             */
+            console.log("Sending verification result to frontend...");
 
             return res.status(200).json({
-
                 success: true,
-
                 verification,
             });
 
         } catch (error) {
 
-            console.error(
-                "Image verification error:",
-                error
-            );
-
+            console.error("Complaint verification error:", error);
 
             return res.status(500).json({
-
                 success: false,
-
-                message:
-                    "Failed to verify image.",
-
-                error:
-                    error.message,
+                message: "Failed to verify complaint.",
+                error: error.message,
             });
         }
     }

@@ -3,6 +3,7 @@ import {
   FiAlertTriangle,
   FiX,
   FiRefreshCw,
+  FiEdit3,
 } from "react-icons/fi";
 
 export default function VerificationModal({
@@ -13,9 +14,43 @@ export default function VerificationModal({
   category,
 }) {
   if (!isOpen) return null;
+const FIELD_ORDER = ["title", "description", "image", "location"];
 
-  const isError =
-    verificationResult?.status === "error";
+const FIELD_LABELS = {
+  title: "Title",
+  description: "Description",
+  image: "Image",
+  location: "Location",
+};
+  const status = verificationResult?.status;
+
+  const isError = status === "error";
+
+  // TEXT_MISMATCH, TEXT_NOT_CIVIC, TEXT_AND_IMAGE_INVALID
+  const isTextIssue =
+    typeof status === "string" &&
+    status.startsWith("TEXT_");
+
+  const isBothInvalid =
+    status === "TEXT_AND_IMAGE_INVALID";
+
+  const heading = isError
+    ? "Verification Failed"
+    : isBothInvalid
+    ? "Complaint Doesn't Match"
+    : isTextIssue
+    ? "Description Doesn't Match"
+    : "Image Doesn't Match";
+
+  const fallbackMessage = isTextIssue
+    ? `Your title and description do not appear to match the selected category "${category}". Please review them and try again.`
+    : `The uploaded image does not appear to match the selected category "${category}". Please upload a relevant image.`;
+
+  const detectedCategory =
+    verificationResult?.isCivicIssue === false
+      ? "Not a civic issue"
+      : verificationResult?.predictedCategory ||
+        "Unknown";
 
   return (
     <div className="fixed inset-0 z-[9999] flex items-center justify-center px-4">
@@ -162,9 +197,7 @@ export default function VerificationModal({
                 text-slate-800
               "
             >
-              {isError
-                ? "Verification Failed"
-                : "Image Doesn't Match"}
+              {heading}
             </h2>
 
             <p
@@ -179,7 +212,7 @@ export default function VerificationModal({
               "
             >
               {verificationResult?.message ||
-                `The uploaded image does not appear to match the selected category "${category}". Please upload a relevant image.`}
+                fallbackMessage}
             </p>
 
           </div>
@@ -238,13 +271,35 @@ export default function VerificationModal({
               {/* Detected Category */}
 
               <InfoRow
-                label="Detected category"
-                value={
-                  verificationResult?.predictedCategory ||
-                  "Unknown"
+                label={
+                  isTextIssue
+                    ? "Detected from description"
+                    : "Detected category"
                 }
-                last
+                value={
+                  isBothInvalid
+                    ? verificationResult?.text
+                        ?.predictedCategory ||
+                      "Not a civic issue"
+                    : detectedCategory
+                }
+                last={!isBothInvalid}
               />
+
+              {/* Image result (only when both checks failed) */}
+
+              {isBothInvalid && (
+                <InfoRow
+                  label="Detected from image"
+                  value={
+                    verificationResult?.image
+                      ?.predictedCategory ||
+                    verificationResult?.predictedCategory ||
+                    "Unknown"
+                  }
+                  last
+                />
+              )}
 
             </div>
           )}
@@ -285,9 +340,9 @@ export default function VerificationModal({
                   text-red-700
                 "
               >
-                Image verification could not be
-                completed. Please check your image and
-                try again.
+                Complaint verification could not be
+                completed. Please check your details
+                and image, then try again.
               </p>
 
             </div>
@@ -326,11 +381,13 @@ export default function VerificationModal({
               Cancel
             </button>
 
-            {/* Try Again */}
+            {/* Edit Details (text issues) / Upload Again (image issues) */}
 
             <button
               type="button"
-              onClick={onTryAgain}
+              onClick={
+                isTextIssue ? onClose : onTryAgain
+              }
               className="
                 flex-1
                 h-11
@@ -351,9 +408,15 @@ export default function VerificationModal({
                 cursor-pointer
               "
             >
-              <FiRefreshCw size={15} />
+              {isTextIssue ? (
+                <FiEdit3 size={15} />
+              ) : (
+                <FiRefreshCw size={15} />
+              )}
 
-              Upload Again
+              {isTextIssue
+                ? "Edit Details"
+                : "Upload Again"}
             </button>
 
           </div>
