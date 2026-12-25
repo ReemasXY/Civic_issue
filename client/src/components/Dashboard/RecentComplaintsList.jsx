@@ -1,18 +1,19 @@
-import { FiMapPin } from "react-icons/fi";
+import { FiMapPin, FiTrash2 } from "react-icons/fi";
 
 export default function RecentComplaintsList({
   complaints,
   allComplaints,
   getStatusStyles,
   onViewDetails,
-  title = "My Complaints"
+  onDelete,
+  title = "My Complaints",
 }) {
+  const findFull = (id) => allComplaints.find((c) => c.report_id === id);
+
   return (
     <section className="min-w-0 rounded-2xl border border-teal-50 bg-white p-4 sm:p-6 shadow-[0_6px_24px_rgba(15,118,110,0.07)]">
       <div className="mb-4 sm:mb-5 flex items-center justify-between gap-3">
-        <h2 className="text-base sm:text-lg font-semibold text-slate-900">
-          {title}
-        </h2>
+        <h2 className="text-base sm:text-lg font-semibold text-slate-900">{title}</h2>
 
         <a
           href="#"
@@ -59,20 +60,32 @@ export default function RecentComplaintsList({
               </div>
             </div>
 
-            <div className="flex sm:flex-shrink-0 items-center">
-              <button
+            <div className="flex sm:flex-col sm:flex-shrink-0 items-center justify-center gap-2">
+               <button
+                type="button"
                 onClick={() => {
-                  const fullComplaint = allComplaints.find(
-                    (c) => c.report_id === complaint.id
-                  );
-                  if (fullComplaint) {
-                    onViewDetails(fullComplaint);
-                  }
+                  const full = findFull(complaint.id);
+                  if (full) onViewDetails(full);
                 }}
-                className="w-full sm:w-auto cursor-pointer whitespace-nowrap rounded-lg border border-teal-100 bg-white px-4 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-medium text-slate-900 shadow-[0_3px_10px_rgba(15,118,110,0.06)] transition-all duration-200 hover:border-teal-600 hover:bg-teal-600 hover:text-white hover:shadow-[0_6px_16px_rgba(15,118,110,0.18)]"
+                className="flex-1 sm:flex-none cursor-pointer whitespace-nowrap rounded-lg border border-teal-100 bg-white px-4 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-medium text-slate-900 shadow-[0_3px_10px_rgba(15,118,110,0.06)] transition-all duration-200 hover:border-teal-600 hover:bg-teal-600 hover:text-white"
               >
                 View Details
               </button>
+              {onDelete && complaint.status === "pending" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const full = findFull(complaint.id);
+                    if (full) onDelete(full);
+                  }}
+                  className="flex flex-1 sm:flex-none w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-medium text-red-600 transition-all hover:border-red-600 hover:bg-red-600 hover:text-white"
+                >
+                  <FiTrash2 className="h-4 w-4" />
+                  Delete
+                </button>
+              )}
+
+             
             </div>
           </div>
         ))}

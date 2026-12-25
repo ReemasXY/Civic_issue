@@ -1,11 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router";
-import {
-  FiClock,
-  FiRefreshCw,
-  FiCheckCircle,
-  FiShield,
-} from "react-icons/fi";
+import { FiClock, FiRefreshCw, FiCheckCircle, FiShield } from "react-icons/fi";
 import axios from "axios";
 
 import ComplaintDetail from "./MyComplaints/ComplaintDetail";
@@ -13,125 +7,56 @@ import DashboardHeader from "../../components/Dashboard/DashboardHeader";
 import StatsCard from "../../components/Dashboard/StatsCard";
 import RecentComplaintsList from "../../components/Dashboard/RecentComplaintsList";
 import RecentNotifications from "../../components/Dashboard/RecentNotifications";
+import DeleteModal from "../../components/ComplaintsFilter/DeleteModal";
+
+const STAT_CARDS = [
+  { key: "pending", label: "Pending", icon: FiClock },
+  { key: "verified", label: "Verified", icon: FiShield },
+  { key: "inProgress", label: "In Progress", icon: FiRefreshCw },
+  { key: "resolved", label: "Resolved", icon: FiCheckCircle },
+];
+
+const STATUS_LABELS = {
+  pending: "Pending",
+  verified: "Verified",
+  "in-progress": "In Progress",
+  resolved: "Resolved",
+};
+
+const STATUS_STYLES = {
+  "in-progress": "bg-orange-500 text-white",
+  verified: "bg-blue-500 text-white",
+  resolved: "bg-green-500 text-white",
+  pending: "bg-yellow-500 text-white",
+};
+
+const formatDate = (dateString) =>
+  new Date(dateString).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
 
 export default function Dashboard() {
   const username = localStorage.getItem("username") || "User";
-  const navigate = useNavigate();
 
-  const [stats, setStats] = useState([
-    {
-      label: "Pending",
-      value: "0",
-      icon: FiClock,
-      iconColor: "text-teal-600",
-    },
-    {
-      label: "Verified",
-      value: "0",
-      icon: FiShield,
-      iconColor: "text-teal-600",
-    },
-    {
-      label: "In Progress",
-      value: "0",
-      icon: FiRefreshCw,
-      iconColor: "text-teal-600",
-    },
-    {
-      label: "Resolved",
-      value: "0",
-      icon: FiCheckCircle,
-      iconColor: "text-teal-600",
-    },
-  ]);
-
-  const [recentComplaints, setRecentComplaints] = useState([]);
-  const [selectedComplaint, setSelectedComplaint] = useState(null);
-  const [showDetail, setShowDetail] = useState(false);
+  const [apiStats, setApiStats] = useState({});
   const [allComplaints, setAllComplaints] = useState([]);
+  const [selectedComplaint, setSelectedComplaint] = useState(null);
+  const [complaintToDelete, setComplaintToDelete] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
-  const formatDate = (dateString) => {
-    const date = new Date(dateString);
-
-    return date.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    });
-  };
-
-  const getStatusLabel = (status) => {
-    const labels = {
-      pending: "Pending",
-      verified: "Verified",
-      "in-progress": "In Progress",
-      resolved: "Resolved",
-    };
-
-    return labels[status] || status;
-  };
-
+  // Reloads after a delete, so the counts and list stay correct
   useEffect(() => {
     const fetchDashboardData = async () => {
       try {
-        const response = await axios.get(
-          "/api/reports/dashboard",
-          {
-            withCredentials: true,
-          }
-        );
+        const response = await axios.get("/api/reports/dashboard", {
+          withCredentials: true,
+        });
 
         if (response.data.success) {
-          const { stats: apiStats, recentReports } = response.data;
-
-          const pending = Number(apiStats.pending) || 0;
-          const verified = Number(apiStats.verified) || 0;
-          const inProgress = Number(apiStats.inProgress) || 0;
-          const resolved = Number(apiStats.resolved) || 0;
-
-          setStats([
-            {
-              label: "Pending",
-              value: pending.toString(),
-              icon: FiClock,
-              iconColor: "text-teal-600",
-            },
-            {
-              label: "Verified",
-              value: verified.toString(),
-              icon: FiShield,
-              iconColor: "text-teal-600",
-            },
-            {
-              label: "In Progress",
-              value: inProgress.toString(),
-              icon: FiRefreshCw,
-              iconColor: "text-teal-600",
-            },
-            {
-              label: "Resolved",
-              value: resolved.toString(),
-              icon: FiCheckCircle,
-              iconColor: "text-teal-600",
-            },
-          ]);
-
-          setAllComplaints(recentReports);
-
-          const formattedReports = recentReports.map((report) => ({
-            id: report.report_id,
-            title: report.title,
-            location:
-              report.location_short_label ||
-              report.location_full_label ||
-              "Location not specified",
-            status: report.status,
-            statusLabel: getStatusLabel(report.status),
-            date: formatDate(report.created_at),
-            imageUrl: `${report.image_url}`,
-          }));
-
-          setRecentComplaints(formattedReports);
+          setApiStats(response.data.stats);
+          setAllComplaints(response.data.recentReports);
         }
       } catch (error) {
         console.error("Error fetching dashboard data:", error);
@@ -139,54 +64,43 @@ export default function Dashboard() {
     };
 
     fetchDashboardData();
-  }, []);
+  }, [refreshKey]);
 
-  const getStatusStyles = (status) => {
-    switch (status) {
-      case "in-progress":
-        return "bg-orange-500 text-white";
+  const stats = STAT_CARDS.map(({ key, label, icon }) => ({
+    label,
+    icon,
+    value: String(Number(apiStats[key]) || 0),
+    iconColor: "text-teal-600",
+  }));
 
-      case "verified":
-        return "bg-blue-500 text-white";
+  const recentComplaints = allComplaints.map((report) => ({
+    id: report.report_id,
+    title: report.title,
+    location:
+      report.location_short_label ||
+      report.location_full_label ||
+      "Location not specified",
+    status: report.status,
+    statusLabel: STATUS_LABELS[report.status] || report.status,
+    date: formatDate(report.created_at),
+    imageUrl: report.image_url,
+  }));
 
-      case "resolved":
-        return "bg-green-500 text-white";
+  const getStatusStyles = (status) =>
+    STATUS_STYLES[status] || "bg-gray-500 text-white";
 
-      case "pending":
-        return "bg-yellow-500 text-white";
-
-      default:
-        return "bg-gray-500 text-white";
-    }
-  };
-
-  const chartColors = [
-    "#22C55E",
-    "#F97316",
-    "#EAB308",
-    "#3B82F6",
-  ];
-
-  const handleBackToList = () => {
-    setShowDetail(false);
+  const handleDeleted = () => {
+    setComplaintToDelete(null);
     setSelectedComplaint(null);
+    setRefreshKey((key) => key + 1);
   };
 
-  const handleViewDetails = (complaint) => {
-    setSelectedComplaint(complaint);
-    setShowDetail(true);
-  };
-
-  const handleViewComplaintFromNotification = (complaint) => {
-    setSelectedComplaint(complaint);
-    setShowDetail(true);
-  };
-
-  if (showDetail && selectedComplaint) {
+  if (selectedComplaint) {
     return (
       <ComplaintDetail
         complaint={selectedComplaint}
-        onBack={handleBackToList}
+        onBack={() => setSelectedComplaint(null)}
+        onDeleted={handleDeleted}
       />
     );
   }
@@ -196,8 +110,8 @@ export default function Dashboard() {
       <DashboardHeader username={username} showNotifications={true} userRole="citizen" />
 
       <div className="mb-8 grid min-w-0 grid-cols-2 gap-4 lg:grid-cols-4">
-        {stats.map((stat, index) => (
-          <StatsCard key={index} stat={stat} />
+        {stats.map((stat) => (
+          <StatsCard key={stat.label} stat={stat} />
         ))}
       </div>
 
@@ -206,11 +120,20 @@ export default function Dashboard() {
           complaints={recentComplaints}
           allComplaints={allComplaints}
           getStatusStyles={getStatusStyles}
-          onViewDetails={handleViewDetails}
+          onViewDetails={setSelectedComplaint}
+          onDelete={setComplaintToDelete}
         />
 
-        <RecentNotifications onViewComplaint={handleViewComplaintFromNotification} />
+        <RecentNotifications onViewComplaint={setSelectedComplaint} />
       </div>
+
+      {complaintToDelete && (
+        <DeleteModal
+          complaint={complaintToDelete}
+          onClose={() => setComplaintToDelete(null)}
+          onDeleted={handleDeleted}
+        />
+      )}
     </div>
   );
 }

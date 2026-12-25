@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import axios from "axios";
 import ComplaintsFilters from "../../../components/ComplaintsFilter/ComplaintsFilters";
 import ComplaintCard from "../../../components/ComplaintsFilter/ComplaintCard";
+import DeleteModal from "../../../components/ComplaintsFilter/DeleteModal";
 import EmptyState from "../../../components/ComplaintsFilter/EmptyState";
 import ComplaintDetail from "./ComplaintDetail";
 
@@ -14,16 +15,14 @@ export default function MyComplaints() {
   const [severityFilter, setSeverityFilter] = useState("all");
   const [selectedComplaint, setSelectedComplaint] = useState(null);
   const [showDetail, setShowDetail] = useState(false);
+  const [complaintToDelete, setComplaintToDelete] = useState(null);
 
   useEffect(() => {
     const fetchComplaints = async () => {
       try {
-        const response = await axios.get(
-          "/api/reports/user",
-          {
-            withCredentials: true,
-          }
-        );
+        const response = await axios.get("/api/reports/user", {
+          withCredentials: true,
+        });
 
         if (response.data.success) {
           setComplaints(response.data.reports);
@@ -69,11 +68,19 @@ export default function MyComplaints() {
     setSelectedComplaint(null);
   };
 
+  // Remove the deleted complaint and close the popup
+  const handleDeleted = (reportId) => {
+    setComplaints((prev) => prev.filter((c) => c.report_id !== reportId));
+    setComplaintToDelete(null);
+    handleBackToList();
+  };
+
   if (showDetail && selectedComplaint) {
     return (
-      <ComplaintDetail
+            <ComplaintDetail
         complaint={selectedComplaint}
         onBack={handleBackToList}
+        onDeleted={handleDeleted}
       />
     );
   }
@@ -114,9 +121,19 @@ export default function MyComplaints() {
               key={complaint.report_id}
               complaint={complaint}
               onViewDetails={handleViewDetails}
+              onDelete={setComplaintToDelete}
             />
           ))}
         </div>
+      )}
+
+      {/* Delete confirmation popup */}
+      {complaintToDelete && (
+        <DeleteModal
+          complaint={complaintToDelete}
+          onClose={() => setComplaintToDelete(null)}
+          onDeleted={handleDeleted}
+        />
       )}
     </div>
   );

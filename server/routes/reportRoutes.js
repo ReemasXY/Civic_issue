@@ -2,6 +2,7 @@ import express from "express";
 
 import upload from "../middleware/upload.js";
 
+
 import { verifyComplaint } from "../utils/verifyComplaint.js";
 
 import {
@@ -13,6 +14,7 @@ import {
     getComplaintById,
     checkDuplicates,
     supportReport,
+    deleteReport
 } from "../controllers/reportControllers.js";
 
 import { getPublicComplaints } from "../controllers/publicControllers.js";
@@ -232,6 +234,8 @@ router.post(
         }
     }
 );
+
+router.delete("/:reportId", checkToken, deleteReport);
 
 
 export default router;

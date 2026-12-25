@@ -5,13 +5,15 @@ import ComplaintInformation from "../../../components/ComplaintDetail/ComplaintI
 import StatusTimeline from "../../../components/ComplaintDetail/StatusTimeline";
 import RejectionReason from "../../../components/ComplaintDetail/RejectionReason";
 import MapModal from "../../../components/ComplaintDetail/MapModal";
+import DeleteModal from "../../../components/ComplaintsFilter/DeleteModal";
 import { getStatusConfig } from "../../../components/ComplaintDetail/utils/statusConfig";
 import { getSeverityConfig } from "../../../components/ComplaintDetail/utils/severityConfig";
 
-export default function ComplaintDetail({ complaint, onBack }) {
+export default function ComplaintDetail({ complaint, onBack, onDeleted }) {
   const [isMapExpanded, setIsMapExpanded] = useState(false);
   const [rejectionReason, setRejectionReason] = useState(null);
   const [loadingRejection, setLoadingRejection] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
 
   // Fetch rejection reason if the report is rejected
   useEffect(() => {
@@ -41,9 +43,7 @@ export default function ComplaintDetail({ complaint, onBack }) {
   if (!complaint) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-white">
-        <p className="text-sm text-slate-500">
-          No complaint data available
-        </p>
+        <p className="text-sm text-slate-500">No complaint data available</p>
       </div>
     );
   }
@@ -51,12 +51,17 @@ export default function ComplaintDetail({ complaint, onBack }) {
   const currentStatusConfig = getStatusConfig(complaint.status);
   const currentSeverityConfig = getSeverityConfig(complaint.severity_level);
 
+  // Only the owner can delete, and only while pending
+  const canDelete =
+    onDeleted && complaint.status === "pending" && !complaint.is_following;
+
   return (
     <div className="min-h-screen w-full bg-white px-4 py-5 sm:px-6 lg:px-8">
       <ComplaintHeader
         complaint={complaint}
         onBack={onBack}
         statusConfig={currentStatusConfig}
+        onDelete={canDelete ? () => setShowDeleteModal(true) : undefined}
       />
 
       {/* MAIN CONTENT */}
@@ -80,10 +85,7 @@ export default function ComplaintDetail({ complaint, onBack }) {
             </div>
           )
         ) : (
-          <StatusTimeline
-            complaint={complaint}
-            getStatusConfig={getStatusConfig}
-          />
+          <StatusTimeline complaint={complaint} getStatusConfig={getStatusConfig} />
         )}
       </div>
 
@@ -98,6 +100,14 @@ export default function ComplaintDetail({ complaint, onBack }) {
           "Complaint location"
         }
       />
+
+      {showDeleteModal && (
+        <DeleteModal
+          complaint={complaint}
+          onClose={() => setShowDeleteModal(false)}
+          onDeleted={onDeleted}
+        />
+      )}
     </div>
   );
 }

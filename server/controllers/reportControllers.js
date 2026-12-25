@@ -692,3 +692,42 @@ export const getRejectionReason = async (req, res) => {
     });
   }
 };
+/**
+ * Delete the citizen's own report, only while it is still pending
+ */
+export const deleteReport = async (req, res) => {
+  try {
+    const { reportId } = req.params;
+    const { user_id, role } = req.user;
+
+    if (role !== "citizen") {
+      return res.status(403).json({ success: false, error: "Only citizens can delete complaints." });
+    }
+
+    // All checks sit in one query, so an officer can't verify it in between
+    const result = await pool.query(
+      `DELETE FROM reports
+       WHERE report_id = $1 AND user_id = $2 AND status = 'pending'
+       RETURNING image_url`,
+      [reportId, user_id]
+    );
+
+    if (result.rowCount === 0) {
+      return res.status(409).json({
+        success: false,
+        error: "This complaint can't be deleted. It may no longer be pending.",
+      });
+    }
+
+    const { image_url } = result.rows[0];
+    if (image_url) {
+      const filePath = path.join(__dirname, "..", "uploads", "reports", path.basename(image_url));
+      await fs.unlink(filePath).catch(() => {}); // a missing file is fine
+    }
+
+    return res.status(200).json({ success: true, message: "Complaint deleted." });
+  } catch (error) {
+    console.error("Delete report error:", error);
+    return res.status(500).json({ success: false, error: "Failed to delete complaint." });
+  }
+};

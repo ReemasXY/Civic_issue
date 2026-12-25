@@ -8,9 +8,10 @@ import {
   FiPackage,
   FiUsers,
   FiBookmark,
+  FiTrash2,
 } from "react-icons/fi";
 
-export default function ComplaintCard({ complaint, onViewDetails }) {
+export default function ComplaintCard({ complaint, onViewDetails, onDelete }) {
   const formatDate = (dateString) => {
     const date = new Date(dateString);
     return date.toLocaleDateString("en-US", {
@@ -50,19 +51,15 @@ export default function ComplaintCard({ complaint, onViewDetails }) {
       case "in-progress":
         return <FiRefreshCw className="h-4 w-4" />;
       case "verified":
-        return <FiCheckCircle className="h-4 w-4" />;
       case "resolved":
         return <FiCheckCircle className="h-4 w-4" />;
-      case "pending":
-        return <FiClock className="h-4 w-4" />;
       default:
         return <FiClock className="h-4 w-4" />;
     }
   };
 
   const getSeverityStyles = (severity) => {
-    const level = severity?.toLowerCase();
-    switch (level) {
+    switch (severity?.toLowerCase()) {
       case "critical":
         return "bg-red-500 text-white";
       case "high":
@@ -76,16 +73,16 @@ export default function ComplaintCard({ complaint, onViewDetails }) {
     }
   };
 
-  const getCategoryIcon = () => {
-    return <FiPackage className="h-4 w-4" />;
-  };
+  // Only the owner can delete, and only while pending
+  const canDelete =
+    onDelete && complaint.status === "pending" && !complaint.is_following;
 
   return (
     <div className="group flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-all hover:shadow-md">
       <div className="flex flex-1 gap-4 p-5">
         {/* Image */}
         <img
-          src={`${complaint.image_url}`}
+          src={complaint.image_url}
           alt={complaint.title}
           className="h-32 w-32 flex-shrink-0 rounded-lg object-cover"
         />
@@ -98,7 +95,7 @@ export default function ComplaintCard({ complaint, onViewDetails }) {
 
           {/* Category */}
           <div className="mb-2 flex items-center gap-1.5 text-sm text-slate-600">
-            {getCategoryIcon()}
+            <FiPackage className="h-4 w-4" />
             <span className="truncate">{complaint.category}</span>
           </div>
 
@@ -152,18 +149,32 @@ export default function ComplaintCard({ complaint, onViewDetails }) {
       </div>
 
       {/* Footer */}
-      <div className="mt-auto flex items-center justify-between border-t border-slate-100 bg-slate-50 px-5 py-3">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50 px-5 py-3">
         <div className="flex items-center gap-1.5 text-xs text-slate-500">
           <FiCalendar className="h-3.5 w-3.5" />
           <span>Submitted: {formatDate(complaint.created_at)}</span>
         </div>
 
-        <button
-          onClick={() => onViewDetails && onViewDetails(complaint)}
-          className="cursor-pointer rounded-lg border border-teal-200 bg-white px-5 py-2.5 text-sm font-medium text-teal-600 transition-all hover:border-teal-600 hover:bg-teal-600 hover:text-white"
-        >
-          View Details
-        </button>
+        <div className="flex items-center gap-2">
+          {canDelete && (
+            <button
+              type="button"
+              onClick={() => onDelete(complaint)}
+              className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-red-200 bg-white px-4 py-2.5 text-sm font-medium text-red-600 transition-all hover:border-red-600 hover:bg-red-600 hover:text-white"
+            >
+              <FiTrash2 className="h-4 w-4" />
+              Delete
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => onViewDetails && onViewDetails(complaint)}
+            className="cursor-pointer rounded-lg border border-teal-200 bg-white px-5 py-2.5 text-sm font-medium text-teal-600 transition-all hover:border-teal-600 hover:bg-teal-600 hover:text-white"
+          >
+            View Details
+          </button>
+        </div>
       </div>
     </div>
   );

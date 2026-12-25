@@ -1,7 +1,7 @@
-import { FiArrowLeft, FiMapPin, FiCalendar } from "react-icons/fi";
+import { FiArrowLeft, FiMapPin, FiCalendar, FiTrash2 } from "react-icons/fi";
 import { formatDateTime } from "./utils/dateFormat";
 
-export default function ComplaintHeader({ complaint, onBack, statusConfig }) {
+export default function ComplaintHeader({ complaint, onBack, statusConfig, onDelete }) {
   return (
     <>
       {/* BACK BUTTON */}
@@ -10,7 +10,7 @@ export default function ComplaintHeader({ complaint, onBack, statusConfig }) {
         className="mb-5 flex items-center gap-2 text-sm font-medium text-teal-600 transition-colors hover:text-teal-700"
       >
         <FiArrowLeft className="h-4 w-4" />
-        Back 
+        Back
       </button>
 
       {/* COMPLAINT HEADER */}
@@ -19,7 +19,7 @@ export default function ComplaintHeader({ complaint, onBack, statusConfig }) {
           {/* Complaint Image */}
           <div className="w-full flex-shrink-0 md:w-[220px]">
             <img
-              src={`${complaint.image_url}`}
+              src={complaint.image_url}
               alt={complaint.title}
               className="h-[150px] w-full rounded-lg object-cover shadow-sm md:h-[130px]"
             />
@@ -41,7 +41,6 @@ export default function ComplaintHeader({ complaint, onBack, statusConfig }) {
 
             {/* Metadata */}
             <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-slate-500">
-              {/* Location */}
               <div className="flex items-center gap-2">
                 <FiMapPin className="h-4 w-4 text-[#1554c0]" />
                 <span>
@@ -53,13 +52,24 @@ export default function ComplaintHeader({ complaint, onBack, statusConfig }) {
 
               <div className="hidden h-4 w-px bg-slate-300 sm:block" />
 
-              {/* Date */}
               <div className="flex items-center gap-2">
                 <FiCalendar className="h-4 w-4 text-[#1554c0]" />
                 <span>{formatDateTime(complaint.created_at)}</span>
               </div>
             </div>
           </div>
+
+          {/* Delete Button */}
+          {onDelete && (
+            <button
+              type="button"
+              onClick={onDelete}
+              className="flex flex-shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-4 py-2.5 text-sm font-medium text-red-600 transition-all hover:border-red-600 hover:bg-red-600 hover:text-white md:self-start"
+            >
+              <FiTrash2 className="h-4 w-4" />
+              Delete
+            </button>
+          )}
         </div>
       </div>
     </>
